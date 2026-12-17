@@ -92,4 +92,4 @@ def test_unknown_command_lists_examples() -> None:
 
 
 def test_normalize_removes_accents_case_and_extra_spaces() -> None:
-    assert normalize("  Movimentação   SAÍDA ") == "movimentacao saida"
+    assert normalize("  Café   CRÈME Brûlée ") == "cafe creme brulee"
