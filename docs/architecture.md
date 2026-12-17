@@ -10,7 +10,7 @@ flowchart LR
     Browser --> Web["Web app (React, served by nginx)"]
     Web -- "JSON over HTTP /api/v1" --> API["API (FastAPI + Uvicorn)"]
     API --> DB[(PostgreSQL)]
-    API -. OTLP .-> Collector["Jaeger / any OTLP collector"]
+    API -. OTLP .-> Collector["OpenTelemetry Collector (fbbstock-platform)"]
 ```
 
 ## Backend layers
@@ -128,9 +128,15 @@ Timestamps are stored as `timestamptz` (UTC). Business days and months are compu
 ### Observability
 
 - **Logs**: one JSON line per event with `request_id`, plus one access log per request with
-  method, path, status and duration.
-- **Tracing**: with `OTEL_ENABLED=true`, FastAPI and SQLAlchemy are instrumented and spans are
-  exported over OTLP/HTTP.
+  method, path, status and duration. Inside a request, lines also carry `trace_id` and `span_id`.
+- **OpenTelemetry** (`OTEL_ENABLED=true`): traces, metrics and logs are exported over OTLP/HTTP to
+  one endpoint, normally the collector of the shared stack in
+  [fbbstock-platform](https://github.com/FelipeBisotto/fbbstock-platform).
+  - Traces: FastAPI requests and SQLAlchemy queries.
+  - Metrics: HTTP server metrics plus business counters in `app/core/metrics.py`
+    (`fbbstock.stock_movements`, `fbbstock.stock_movement.units`,
+    `fbbstock.stock_movements.rejected`).
+  - Logs: every record, linked to the active trace and span.
 - **Health**: `/health/live` (process up) and `/health/ready` (database reachable), used by the
   Docker health check.
 

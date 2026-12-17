@@ -22,7 +22,10 @@ services:
       CORS_ORIGINS: '["http://localhost:5173","http://localhost:8080"]'
       LOG_JSON: "true"
       OTEL_ENABLED: ${OTEL_ENABLED:-false}
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      # Telemetry goes to the shared observability stack (fbbstock-platform) running on the host.
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports: ["8000:8000"]
     depends_on:
       db: { condition: service_healthy }
@@ -43,12 +46,6 @@ services:
         VITE_API_URL: http://localhost:8000/api/v1
     ports: ["8080:8080"]
     depends_on: [api]
-
-  # Optional tracing UI: OTEL_ENABLED=true docker compose --profile observability up
-  jaeger:
-    image: jaegertracing/all-in-one:1.62.0
-    profiles: [observability]
-    ports: ["16686:16686", "4318:4318"]
 
 volumes:
   db-data:
