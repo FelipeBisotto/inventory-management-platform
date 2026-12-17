@@ -39,6 +39,27 @@ services:
     depends_on:
       api: { condition: service_healthy }
 
+  # Answers the Order & Checkout service of fbbstock-platform through RabbitMQ.
+  # Optional: docker compose --profile messaging up -d worker
+  worker:
+    build: ./backend
+    profiles: [messaging]
+    command: ["python", "-m", "app.messaging.worker"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@db:5432/inventory
+      LOG_JSON: "true"
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@host.docker.internal:5672/%2F}
+      OTEL_ENABLED: ${OTEL_ENABLED:-false}
+      OTEL_SERVICE_NAME: inventory-worker
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://host.docker.internal:4318}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      disable: true
+    depends_on:
+      api: { condition: service_healthy }  # the API applies the migrations
+    restart: unless-stopped
+
   web:
     build:
       context: ./frontend

@@ -46,6 +46,10 @@ database so the stock can never go below zero.
 - **Dashboard**: revenue, items sold, stock value, monthly sales chart (months without sales show
   as zero), most moved products and current stock for any period (default: last 12 months).
 - **Reports**: current stock as JSON, CSV or PDF, and movement history for a period as JSON or CSV.
+- **Orders through RabbitMQ**: an inventory worker reserves stock for orders placed in the
+  Order & Checkout service of [fbbstock-platform](https://github.com/FelipeBisotto/fbbstock-platform),
+  all or nothing, and gives it back when an order is cancelled. Messages may arrive twice or out of
+  order without ever moving stock twice.
 - **Assistant**: commands such as `sell 3 Notebook Pro 14`, `restock 10 wireless mouse`,
   `sales last month` or `sales from 2026-01-01 to 2026-03-31`. It is case and accent insensitive
   and goes through exactly the same business rules as the rest of the API.

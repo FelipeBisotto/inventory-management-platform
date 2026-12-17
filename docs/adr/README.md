@@ -12,3 +12,4 @@ Short records of the decisions that shape the system: the context, the decision,
 | [0006](0006-rule-based-assistant-behind-an-interface.md) | Rule based assistant behind an interpreter interface |
 | [0007](0007-integration-tests-on-real-postgresql.md) | Integration tests on a real PostgreSQL |
 | [0008](0008-money-as-decimal.md) | Money as `Decimal` and `NUMERIC` |
+| [0009](0009-inventory-worker-inside-the-monolith.md) | Inventory worker inside the monolith, idempotent on the order id |
