@@ -127,3 +127,30 @@ def test_list_is_newest_first(client: TestClient, session: Session, make_product
     ids = [m["id"] for m in client.get(URL, params={"product_id": product.id}).json()["items"]]
 
     assert ids == [new.id, old.id]
+
+
+class _RecordingCounter:
+    def __init__(self) -> None:
+        self.calls: list[tuple[int, dict[str, str] | None]] = []
+
+    def add(self, amount: int, attributes: dict[str, str] | None = None) -> None:
+        self.calls.append((amount, attributes))
+
+
+def test_movements_are_counted_in_business_metrics(  # type: ignore[no-untyped-def]
+    client: TestClient, make_product, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core import metrics
+
+    counted, units, rejected = _RecordingCounter(), _RecordingCounter(), _RecordingCounter()
+    monkeypatch.setattr(metrics, "stock_movements", counted)
+    monkeypatch.setattr(metrics, "stock_movement_units", units)
+    monkeypatch.setattr(metrics, "rejected_outbound_movements", rejected)
+    product = make_product(quantity=5)
+
+    assert register(client, product.id, "outbound", 3).status_code == 201
+    assert register(client, product.id, "outbound", 10).status_code == 422
+
+    assert counted.calls == [(1, {"movement.type": "outbound"})]
+    assert units.calls == [(3, {"movement.type": "outbound"})]
+    assert rejected.calls == [(1, None)]
