@@ -4,6 +4,7 @@ from datetime import datetime
 
 from sqlalchemy.orm import Session
 
+from app.core import metrics
 from app.core.errors import InsufficientStockError, NotFoundError
 from app.models import MovementType, StockMovement
 from app.repositories.product_repository import ProductRepository
@@ -31,6 +32,7 @@ class InventoryService:
         if data.type is MovementType.OUTBOUND:
             # BR-13: outbound movements cannot exceed the available stock.
             if data.quantity > product.quantity:
+                metrics.rejected_outbound_movements.add(1)
                 # Nothing was changed; the request-scoped session rolls back and releases the lock.
                 raise InsufficientStockError(
                     f"Insufficient stock for '{product.name}': requested {data.quantity}, "
@@ -51,6 +53,9 @@ class InventoryService:
         self.movements.add(movement)
         self.session.commit()
 
+        attributes = {"movement.type": data.type.value}
+        metrics.stock_movements.add(1, attributes)
+        metrics.stock_movement_units.add(data.quantity, attributes)
         logger.info(
             "stock movement registered",
             extra={
