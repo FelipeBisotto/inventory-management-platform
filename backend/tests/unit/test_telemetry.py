@@ -46,6 +46,7 @@ def test_telemetry_is_a_no_op_when_disabled() -> None:
 def test_telemetry_sets_up_traces_metrics_and_logs_when_enabled() -> None:
     from opentelemetry import metrics, trace
     from opentelemetry.instrumentation.logging.handler import LoggingHandler
+    from opentelemetry.instrumentation.pika import PikaInstrumentor
     from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
     from opentelemetry.logs import get_logger_provider
 
@@ -65,5 +66,6 @@ def test_telemetry_sets_up_traces_metrics_and_logs_when_enabled() -> None:
     finally:
         root.handlers = handlers_before
         SQLAlchemyInstrumentor().uninstrument()  # type: ignore[no-untyped-call]
+        PikaInstrumentor().uninstrument()  # type: ignore[no-untyped-call]
         for provider in (trace.get_tracer_provider(), metrics.get_meter_provider()):
             getattr(provider, "shutdown", lambda: None)()

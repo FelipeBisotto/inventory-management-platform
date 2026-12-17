@@ -32,7 +32,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name,
-        version="2.0.0",
+        version=settings.app_version,
         description=(
             "Inventory management API: products, stock movements, dashboard KPIs, "
             "reports and a natural language assistant."

@@ -4,7 +4,7 @@ Telemetry is opt-in (`OTEL_ENABLED=true`) so local development and tests do not 
 When enabled, the API exports the three signals over OTLP/HTTP to one endpoint, usually the
 OpenTelemetry Collector of the shared observability stack (fbbstock-platform):
 
-- traces: every HTTP request and SQL query becomes a span;
+- traces: every HTTP request, SQL query and RabbitMQ message becomes a span;
 - metrics: HTTP server metrics plus the business metrics in `app.core.metrics`;
 - logs: every log record, linked to the trace and span that were active when it was written.
 """
@@ -19,7 +19,8 @@ from app.core.config import Settings
 logger = logging.getLogger(__name__)
 
 
-def setup_telemetry(app: FastAPI, engine: Engine, settings: Settings) -> None:
+def setup_telemetry(app: FastAPI | None, engine: Engine, settings: Settings) -> None:
+    """Installs the providers and instruments the app (if any), the database and RabbitMQ."""
     if not settings.otel_enabled:
         return
 
@@ -29,6 +30,7 @@ def setup_telemetry(app: FastAPI, engine: Engine, settings: Settings) -> None:
     from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
     from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
     from opentelemetry.instrumentation.logging.handler import LoggingHandler
+    from opentelemetry.instrumentation.pika import PikaInstrumentor
     from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
     from opentelemetry.logs import set_logger_provider
     from opentelemetry.sdk.logs import LoggerProvider
@@ -43,7 +45,7 @@ def setup_telemetry(app: FastAPI, engine: Engine, settings: Settings) -> None:
     resource = Resource.create(
         {
             "service.name": settings.otel_service_name,
-            "service.version": app.version,
+            "service.version": app.version if app else settings.app_version,
             "deployment.environment": settings.environment,
         }
     )
@@ -69,15 +71,18 @@ def setup_telemetry(app: FastAPI, engine: Engine, settings: Settings) -> None:
     # Stdout logs stay as they are; this handler sends a copy of each record over OTLP.
     logging.getLogger().addHandler(LoggingHandler(logger_provider=logger_provider))
 
-    FastAPIInstrumentor.instrument_app(
-        app,
-        excluded_urls="health/.*",
-        tracer_provider=tracer_provider,
-        meter_provider=meter_provider,
-    )
+    if app is not None:
+        FastAPIInstrumentor.instrument_app(
+            app,
+            excluded_urls="health/.*",
+            tracer_provider=tracer_provider,
+            meter_provider=meter_provider,
+        )
     SQLAlchemyInstrumentor().instrument(  # type: ignore[no-untyped-call]
         engine=engine, tracer_provider=tracer_provider, meter_provider=meter_provider
     )
+    # Trace context travels in message headers, so a trace continues across the broker.
+    PikaInstrumentor().instrument(tracer_provider=tracer_provider)  # type: ignore[no-untyped-call]
     logger.info(
         "OpenTelemetry enabled: traces, metrics and logs",
         extra={"otlp_endpoint": endpoint},
