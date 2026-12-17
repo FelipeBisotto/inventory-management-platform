@@ -68,7 +68,7 @@ flowchart LR
         AG --> S
     end
     RP --> DB[(PostgreSQL)]
-    A -. "OTLP traces (optional)" .-> J[Jaeger]
+    A -. "OTLP traces, metrics, logs (optional)" .-> O[Shared observability stack]
 ```
 
 - **Layered backend**: routers only deal with HTTP; services own business rules and transaction
@@ -83,8 +83,8 @@ flowchart LR
   business time zone (default `America/Sao_Paulo`) with half-open ranges, so a sale at 23:30 on
   the last day of the month is counted in that month.
 - **Observability**: JSON structured logs with a request id (also returned in the `X-Request-ID`
-  header), liveness and readiness probes, and optional OpenTelemetry tracing of HTTP requests and
-  SQL queries.
+  header), liveness and readiness probes, and optional OpenTelemetry export of traces, metrics (HTTP and
+  business metrics such as units sold) and logs linked to their traces.
 
 More detail in [docs/architecture.md](docs/architecture.md) and in the
 [architecture decision records](docs/adr).
@@ -97,7 +97,7 @@ More detail in [docs/architecture.md](docs/architecture.md) and in the
 | Database | PostgreSQL 17 |
 | Frontend | React 19, TypeScript (strict), Vite, React Router, Recharts, Zod, Axios |
 | Quality | pytest, Vitest, Testing Library, Ruff, mypy (strict), ESLint, Prettier |
-| Delivery | Docker (multi-stage, non-root), Docker Compose, GitHub Actions, OpenTelemetry, Jaeger |
+| Delivery | Docker (multi-stage, non-root), Docker Compose, GitHub Actions, OpenTelemetry |
 
 ## Getting started
 
@@ -114,9 +114,12 @@ docker compose up --build -d db api web seed
 | Health | http://localhost:8000/health/ready |
 
 The `seed` job loads 12 products with one year of consistent history. Run it again with
-`make seed` to start over. To see traces, run
-`OTEL_ENABLED=true docker compose --profile observability up -d` and open Jaeger at
-http://localhost:16686.
+`make seed` to start over.
+
+To see traces, metrics and logs, start the shared observability stack from
+[fbbstock-platform](https://github.com/FelipeBisotto/fbbstock-platform) (`make up` there), then run
+`OTEL_ENABLED=true docker compose up --build -d db api web seed` here and open Grafana at
+http://localhost:3000.
 
 ### Local development
 

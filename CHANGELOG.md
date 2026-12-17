@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- OpenTelemetry metrics and logs next to traces, exported to the shared observability stack of
+  fbbstock-platform. Business counters for stock movements, units moved and rejected sales.
+- `trace_id` and `span_id` in JSON logs written inside a request.
+
+### Changed
+
+- The bundled Jaeger container was replaced by the shared stack (OpenTelemetry Collector, Tempo,
+  Prometheus, Loki and Grafana).
+
 ## 2.0.0 (2026-12)
 
 A full refactor of the first version, focused on correctness, maintainability and delivery.
