@@ -26,7 +26,7 @@ export default function DashboardPage() {
       />
 
       <form
-        className="card toolbar"
+        className="card toolbar filters"
         onSubmit={(e) => {
           e.preventDefault();
           setPeriod(draft);

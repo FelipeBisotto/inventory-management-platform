@@ -77,7 +77,7 @@ export default function MovementsPage() {
         </Alert>
       )}
 
-      <div className="grid-2">
+      <div className="grid-aside">
         <form className="card form" onSubmit={submit} noValidate aria-label="Register movement">
           <h2>Register movement</h2>
           <Field label="Product *" error={errors.product_id}>
@@ -131,7 +131,7 @@ export default function MovementsPage() {
           </button>
         </form>
 
-        <section className="card span-2">
+        <section className="card">
           <div className="toolbar">
             <h2>History</h2>
             <select
