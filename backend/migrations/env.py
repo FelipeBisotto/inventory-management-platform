@@ -3,7 +3,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.core.config import get_settings
 from app.db.session import Base
-from app.models import Product, StockMovement  # noqa: F401 - registers the tables
+from app.models import OrderReservation, Product, StockMovement  # noqa: F401 - registers the tables
 
 config = context.config
 # The database URL always comes from the application settings (DATABASE_URL), never from the ini.
