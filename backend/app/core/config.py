@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "FbbStock Inventory API"
+    app_version: str = "2.1.0"
     environment: Literal["local", "test", "staging", "production"] = "local"
     log_level: str = "INFO"
     log_json: bool = True
@@ -36,6 +37,15 @@ class Settings(BaseSettings):
     otel_service_name: str = "inventory-api"
     otel_exporter_otlp_endpoint: str = "http://localhost:4318"
     otel_metric_export_interval_ms: int = Field(default=15_000, ge=1_000)
+
+    # Order saga with the Order & Checkout service (fbbstock-platform), used by the worker only.
+    rabbitmq_url: str = "amqp://guest:guest@localhost:5672/%2F"
+    messaging_exchange: str = "fbbstock.events"
+    worker_queue: str = "inventory.orders"
+    worker_prefetch: int = Field(default=10, ge=1)
+    # A message that keeps failing is retried this many times, this far apart, then dead-lettered.
+    worker_max_retries: int = Field(default=5, ge=0)
+    worker_retry_delay_ms: int = Field(default=5_000, ge=100)
 
 
 @lru_cache
