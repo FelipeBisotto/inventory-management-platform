@@ -184,11 +184,11 @@ curl -X POST localhost:8000/api/v1/stock-movements \
 
 | Suite | What it covers | Numbers |
 |---|---|---|
-| Backend unit | Assistant parser, period and time zone logic, exporters, error mapping | 46 tests |
-| Backend integration | Every endpoint and business rule against a real PostgreSQL, migrations, concurrent sales | 53 tests |
+| Backend unit | Assistant parser, period and time zone logic, exporters, error mapping, telemetry, message worker | 55 tests |
+| Backend integration | Every endpoint and business rule against a real PostgreSQL, migrations, concurrent sales, order reservations | 67 tests |
 | Frontend | Validation, formatting, API errors, Products, Movements and Assistant pages | 24 tests |
 
-Backend coverage is 97% and CI fails below 90%. Integration tests run each test inside a
+Backend coverage is 95% and CI fails below 90%. Integration tests run each test inside a
 transaction that is rolled back, so they are isolated and the whole suite runs in about 3 seconds.
 See [docs/testing.md](docs/testing.md) for the strategy and the rule-to-test traceability matrix.
 
