@@ -1,4 +1,4 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 
 from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
@@ -26,6 +26,20 @@ class ProductRepository:
         """
         stmt = select(Product).where(Product.id == product_id).with_for_update()
         return self.session.scalars(stmt).one_or_none()
+
+    def get_many_for_update(self, product_ids: Iterable[int]) -> dict[int, Product]:
+        """Locks several products at once, always in id order.
+
+        A fixed lock order means two orders touching the same products wait for each other
+        instead of deadlocking.
+        """
+        stmt = (
+            select(Product)
+            .where(Product.id.in_(set(product_ids)))
+            .order_by(Product.id)
+            .with_for_update()
+        )
+        return {product.id: product for product in self.session.scalars(stmt)}
 
     def find_by_name(self, name: str, *, accent_insensitive: bool = False) -> Product | None:
         column = func.lower(Product.name)
