@@ -122,6 +122,19 @@ All actors use the same application; access control is on the [roadmap](../READM
 | BR-24 | Commands are case and accent insensitive, for both keywords and product names. | Parser, `unaccent` |
 | BR-25 | Commands go through the same services as the API, so BR-10 to BR-17 also apply. | Assistant service |
 
+### Orders from the Order & Checkout service
+
+Orders are placed in the Order & Checkout service of
+[fbbstock-platform](https://github.com/FelipeBisotto/fbbstock-platform) and reach the inventory as
+RabbitMQ events, handled by the inventory worker.
+
+| Id | Rule | Enforced in |
+|---|---|---|
+| BR-26 | An order is reserved entirely or not at all. A missing product or a line above the available stock rejects the whole order and leaves the stock untouched. | Order reservation service |
+| BR-27 | An order is reserved at most once and released at most once, however many times its messages are delivered. | `order_reservations` keyed by order id |
+| BR-28 | Cancelling a reserved order returns its stock through inbound movements. | Order reservation service |
+| BR-29 | An order cancelled before its reservation arrives is never reserved afterwards. | Order reservation service |
+
 ## 5. Non-functional requirements
 
 | Id | Requirement | How it is met |

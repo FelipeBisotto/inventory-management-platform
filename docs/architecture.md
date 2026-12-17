@@ -71,6 +71,53 @@ sequenceDiagram
     end
 ```
 
+## Orders through RabbitMQ: the inventory worker
+
+The inventory takes part in the order saga of the Order & Checkout service
+([fbbstock-platform](https://github.com/FelipeBisotto/fbbstock-platform)). The same codebase runs
+a second process, `python -m app.messaging.worker`, that consumes order events and answers with
+stock events ([ADR 0009](adr/0009-inventory-worker-inside-the-monolith.md)).
+
+```mermaid
+sequenceDiagram
+    participant O as Order & Checkout
+    participant MQ as RabbitMQ (fbbstock.events)
+    participant W as Inventory worker
+    participant DB as PostgreSQL
+    O->>MQ: order.placed {order_id, items}
+    MQ->>W: deliver (inventory.orders)
+    W->>DB: lock reservation row by order_id
+    alt already handled
+        W->>DB: read the stored outcome
+    else new order
+        W->>DB: lock products in id order, apply outbound movements
+        W->>DB: INSERT order_reservations (reserved or rejected), COMMIT
+    end
+    W->>MQ: stock.reserved {items, unit prices, total} or stock.rejected {reason}
+    MQ-->>W: publisher confirm
+    W->>MQ: ack order.placed
+    MQ->>O: stock.reserved / stock.rejected
+```
+
+| Event | Direction | Data |
+|---|---|---|
+| `order.placed` | consumed | `order_id`, `items: [{product_id, quantity}]` |
+| `order.cancelled` | consumed | `order_id` |
+| `stock.reserved` | published | `order_id`, `items: [{product_id, quantity, unit_price}]`, `total` |
+| `stock.rejected` | published | `order_id`, `reason_code` (`insufficient_stock`, `product_not_found`, `order_cancelled`), `reason` |
+| `stock.released` | published | `order_id` |
+
+Every message is a JSON envelope `{id, type, version, occurred_at, data}`; the envelope id is the
+AMQP message id. Delivery is at least once, and handling is idempotent on the order id:
+
+- The message is acked only after the commit and after the answer is confirmed by the broker.
+- A redelivered message finds its `order_reservations` row and gets the stored answer again.
+- An unexpected error sends the message to `inventory.orders.retry`, which returns it to the main
+  queue after `WORKER_RETRY_DELAY_MS`; after `WORKER_MAX_RETRIES` it is parked in
+  `inventory.orders.dlq`. Invalid messages are parked at once.
+- Trace context travels in message headers, so one trace covers the order service, the broker and
+  the inventory.
+
 ## Data model
 
 ```mermaid

@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12)
 
 ### Added
 
+- Inventory worker (`python -m app.messaging.worker`) that reserves and releases stock for orders
+  of the Order & Checkout service through RabbitMQ, idempotent on the order id, with retries and
+  a dead letter queue (BR-26 to BR-29, ADR 0009).
 - OpenTelemetry metrics and logs next to traces, exported to the shared observability stack of
   fbbstock-platform. Business counters for stock movements, units moved and rejected sales.
 - `trace_id` and `span_id` in JSON logs written inside a request.
