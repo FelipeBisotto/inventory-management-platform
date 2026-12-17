@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     otel_enabled: bool = False
     otel_service_name: str = "inventory-api"
     otel_exporter_otlp_endpoint: str = "http://localhost:4318"
+    otel_metric_export_interval_ms: int = Field(default=15_000, ge=1_000)
 
 
 @lru_cache
