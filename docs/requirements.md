@@ -26,8 +26,9 @@ The requirements below address each of these problems explicitly.
 | Operator | Registers restocks and sales during the day. |
 | Manager | Maintains the catalog and prices. |
 | Owner | Follows revenue and stock value, exports reports. |
+| Order & Checkout | External service that asks for stock on behalf of an order. |
 
-All actors use the same application; access control is on the [roadmap](../README.md#roadmap).
+The people use the same application; access control is on the [roadmap](../README.md#roadmap).
 
 ## 3. Functional requirements
 
@@ -74,6 +75,14 @@ All actors use the same application; access control is on the [roadmap](../READM
 | FR-17 | Register inbound and outbound movements from a natural language command. |
 | FR-18 | Answer how much was sold in a period described in natural language (`today`, `last week`, `this month`, `last month`, `in April 2025`, `in 2025`, `in the last 30 days`, `on <date>`, `from <date> to <date>`). |
 | FR-19 | Explain, with examples, when a command is not understood. |
+
+### Orders
+
+| Id | Requirement |
+|---|---|
+| FR-20 | Reserve the stock of an order placed in Order & Checkout and answer with the prices and total. |
+| FR-21 | Reject an order that cannot be served, with the reason. |
+| FR-22 | Give the stock back when an order is cancelled. |
 
 ## 4. Business rules
 

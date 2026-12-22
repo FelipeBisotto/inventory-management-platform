@@ -90,3 +90,20 @@ to [requirements.md](requirements.md).
 - Unknown product: `404` with the product name.
 - Not enough stock: same `422 insufficient_stock` as the API.
 - Command not understood: `422` with example commands.
+
+## UC-08 Reserve stock for an order
+
+**Actor:** Order & Checkout · **Requirements:** FR-20 to FR-22, BR-26 to BR-29
+
+1. Order & Checkout publishes `order.placed` with the products and quantities.
+2. The inventory worker registers one outbound movement per product, all in one transaction.
+3. It answers `stock.reserved` with the price of each line and the total.
+
+**Alternative flows**
+
+- A product does not exist or has too little stock: nothing is reserved and the answer is
+  `stock.rejected` with the reason.
+- The order is cancelled: the stock returns through inbound movements and the answer is
+  `stock.released`.
+- The cancellation arrives before the order: the order is never reserved afterwards.
+- A message is delivered twice: the stored answer is sent again and the stock does not change.
