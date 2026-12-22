@@ -20,6 +20,7 @@ are a small, well defined set.
 
 - Fully unit tested (30+ cases), instant and free to run.
 - Limited vocabulary; unknown commands get examples back.
-- An LLM interpreter (for example with tool calling) can be added as another implementation of
-  the protocol, keeping this one as an offline fallback. Execution and business rules would not
-  change.
+- Another interpreter could implement the same protocol without changing execution or business
+  rules. An LLM based one was considered and is out of scope: the rules cover the commands needed
+  at no cost (fbbstock-platform
+  [ADR 0007](https://github.com/FelipeBisotto/fbbstock-platform/blob/main/docs/adr/0007-close-the-scope-after-order-checkout.md)).

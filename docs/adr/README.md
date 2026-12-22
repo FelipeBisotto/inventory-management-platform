@@ -2,6 +2,9 @@
 
 Short records of the decisions that shape the system: the context, the decision, and what it costs.
 
+A new decision gets the next number; a reversed one is marked as superseded, never deleted. All
+records below are accepted.
+
 | # | Decision |
 |---|---|
 | [0001](0001-layered-architecture-with-domain-errors.md) | Layered backend with domain errors |

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Documentation covers the inventory worker everywhere: architecture and data model, functional
+  requirements (FR-20 to FR-22), use case UC-08 and tests for BR-26 to BR-29.
+- The LLM interpreter and the cloud deployment left the roadmap; the rule based assistant stays.
+
+### Fixed
+
+- `backend/.env.example` pointed to a Compose profile that no longer exists and lacked the worker
+  settings.
+
 ## 2.1.0 (2026-12)
 
 ### Added

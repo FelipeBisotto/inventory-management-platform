@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/FelipeBisotto/inventory-management-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/FelipeBisotto/inventory-management-platform/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.168-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
@@ -72,7 +72,9 @@ flowchart LR
         AG --> S
     end
     RP --> DB[(PostgreSQL)]
-    A -. "OTLP traces, metrics, logs (optional)" .-> O[Shared observability stack]
+    WK["Inventory worker<br/>(same codebase)"] --> S
+    MQ[(RabbitMQ)] <-- "order and stock events" --> WK
+    A & WK -. "OTLP traces, metrics, logs (optional)" .-> O[Shared observability stack]
 ```
 
 - **Layered backend**: routers only deal with HTTP; services own business rules and transaction
@@ -97,8 +99,9 @@ More detail in [docs/architecture.md](docs/architecture.md) and in the
 
 | Layer | Technologies |
 |---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2 (typed), Alembic, Pydantic v2, psycopg 3, fpdf2 |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2 (typed), Alembic, Pydantic v2, psycopg 3, pika, fpdf2 |
 | Database | PostgreSQL 17 |
+| Messaging | RabbitMQ (order events, optional) |
 | Frontend | React 19, TypeScript (strict), Vite, React Router, Recharts, Zod, Axios |
 | Quality | pytest, Vitest, Testing Library, Ruff, mypy (strict), ESLint, Prettier |
 | Delivery | Docker (multi-stage, non-root), Docker Compose, GitHub Actions, OpenTelemetry |
@@ -124,6 +127,10 @@ To see traces, metrics and logs, start the shared observability stack from
 [fbbstock-platform](https://github.com/FelipeBisotto/fbbstock-platform) (`make up` there), then run
 `OTEL_ENABLED=true docker compose up --build -d db api web seed` here and open Grafana at
 http://localhost:3000.
+
+To take part in the order flow, start RabbitMQ and Order & Checkout with `make up` in
+fbbstock-platform, then add the inventory worker here:
+`docker compose --profile messaging up --build -d db api web seed worker`.
 
 ### Local development
 
@@ -203,10 +210,11 @@ backend/
   app/
     api/            routers, dependencies, error handlers, request middleware
     core/           settings, domain errors, logging, telemetry
-    models/         SQLAlchemy models (Product, StockMovement)
+    models/         SQLAlchemy models (Product, StockMovement, OrderReservation)
     schemas/        Pydantic request and response models
     repositories/   database queries
-    services/       business rules (products, inventory, dashboard, assistant)
+    services/       business rules (products, inventory, orders, dashboard, assistant)
+    messaging/      RabbitMQ worker and event contracts
     exporters/      CSV and PDF generation
     scripts/        demo data seed
   migrations/       Alembic migrations
@@ -232,10 +240,10 @@ docs/               requirements, architecture, ADRs, testing, use cases
 ## Roadmap
 
 - Authentication and roles (operator, manager, owner).
-- LLM based interpreter for the assistant behind the existing `CommandInterpreter` interface,
-  keeping the rule based parser as an offline fallback.
 - Low stock thresholds per product with notifications.
-- Infrastructure as code for a cloud deployment.
+
+The project is complete as a portfolio piece and runs locally; these are possible next steps, not
+commitments.
 
 ## Author
 

@@ -1,8 +1,8 @@
 """Deterministic natural language parser for the inventory assistant.
 
 It turns short English commands into typed intents. Being rule based, it is predictable, needs no
-external service and is fully unit tested. `CommandInterpreter` is the seam where an LLM based
-interpreter can be plugged in without touching the execution logic.
+external service and is fully unit tested. `CommandInterpreter` keeps
+parsing apart from execution, so either can change without touching the other.
 
 Supported commands (case and accent insensitive):
 

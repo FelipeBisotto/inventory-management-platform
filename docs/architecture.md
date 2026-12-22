@@ -3,14 +3,17 @@
 ## Overview
 
 FbbStock is a single page application talking to a REST API that owns all business rules and
-persists data in PostgreSQL.
+persists data in PostgreSQL. An optional worker, from the same codebase, applies the same rules to
+orders that arrive through RabbitMQ.
 
 ```mermaid
 flowchart LR
     Browser --> Web["Web app (React, served by nginx)"]
     Web -- "JSON over HTTP /api/v1" --> API["API (FastAPI + Uvicorn)"]
     API --> DB[(PostgreSQL)]
-    API -. OTLP .-> Collector["OpenTelemetry Collector (fbbstock-platform)"]
+    Worker["Inventory worker"] --> DB
+    MQ[(RabbitMQ)] <--> Worker
+    API & Worker -. OTLP .-> Collector["OpenTelemetry Collector (fbbstock-platform)"]
 ```
 
 ## Backend layers
@@ -45,7 +48,7 @@ flowchart TB
 | Models | Map tables, declare constraints and indexes. | Contain behavior beyond simple derived values. |
 
 Because services raise `NotFoundError`, `ConflictError` or `BusinessRuleError` instead of
-`HTTPException`, the same services are reused by the assistant and by scripts, and the HTTP
+`HTTPException`, the same services are reused by the assistant, the inventory worker and scripts, and the HTTP
 mapping lives in one place.
 
 ## Request flow: registering a sale
@@ -141,10 +144,22 @@ erDiagram
         numeric unit_price "price snapshot"
         timestamptz occurred_at "indexed"
     }
+    order_reservations {
+        varchar order_id PK "idempotency key"
+        reservation_status status "reserved | rejected | released | cancelled"
+        jsonb items "product, quantity and price of each line"
+        varchar reason_code
+        text reason
+        timestamptz created_at
+        timestamptz updated_at
+    }
 ```
 
 Indexes: `stock_movements(occurred_at)` for period queries and
 `stock_movements(product_id, occurred_at)` for a product's history.
+
+`order_reservations` has no foreign key to `products`: it is the record of what was answered to
+another service, and the stock itself always changes through `stock_movements`.
 
 ## Cross-cutting concerns
 
@@ -179,7 +194,7 @@ Timestamps are stored as `timestamptz` (UTC). Business days and months are compu
 - **OpenTelemetry** (`OTEL_ENABLED=true`): traces, metrics and logs are exported over OTLP/HTTP to
   one endpoint, normally the collector of the shared stack in
   [fbbstock-platform](https://github.com/FelipeBisotto/fbbstock-platform).
-  - Traces: FastAPI requests and SQLAlchemy queries.
+  - Traces: FastAPI requests, SQLAlchemy queries and RabbitMQ messages.
   - Metrics: HTTP server metrics plus business counters in `app/core/metrics.py`
     (`fbbstock.stock_movements`, `fbbstock.stock_movement.units`,
     `fbbstock.stock_movements.rejected`).

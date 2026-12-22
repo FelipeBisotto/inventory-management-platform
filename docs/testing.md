@@ -13,8 +13,8 @@
 
 | Level | Tool | Scope | Where |
 |---|---|---|---|
-| Backend unit | pytest | Pure logic: assistant parser, period resolution, month filling, CSV/PDF exporters, error mapping | `backend/tests/unit` |
-| Backend integration | pytest + FastAPI `TestClient` + PostgreSQL | Every endpoint through HTTP, business rules, SQL aggregates, migrations, concurrency | `backend/tests/integration` |
+| Backend unit | pytest | Pure logic: assistant parser, period resolution, month filling, CSV/PDF exporters, error mapping, telemetry, worker ack, retry and dead letter rules | `backend/tests/unit` |
+| Backend integration | pytest + FastAPI `TestClient` + PostgreSQL | Every endpoint through HTTP, business rules, SQL aggregates, migrations, concurrency, order reservations | `backend/tests/integration` |
 | Frontend unit | Vitest | Zod validation, formatting, API error normalization | `frontend/src/**/*.test.ts` |
 | Frontend component | Vitest + Testing Library | Pages rendered in jsdom with the API module mocked: validation, API errors, what is sent | `frontend/src/pages/__tests__` |
 | Smoke | GitHub Actions | Builds the Docker images, starts the stack, seeds it and calls the API | `.github/workflows/ci.yml` |
@@ -77,6 +77,13 @@ The tests drop and recreate the `public` schema of that database, so never point
 | BR-23 zero filled months | `test_dashboard_monthly_sales_and_zero_months`, `test_fill_missing_months_adds_zero_rows_across_year_boundary` |
 | BR-24 case and accent insensitive | `test_parser.py::TestMovementCommands`, `TestAssistant::test_registers_movement_by_name_ignoring_case_and_accents` |
 | BR-25 assistant follows API rules | `TestAssistant::test_follows_the_same_stock_rules_as_the_api` |
+| BR-26 all or nothing | `test_order_reservations.py::test_one_line_without_stock_rejects_the_whole_order`, `test_an_unknown_product_rejects_the_order`, `test_lines_of_the_same_product_are_checked_together` |
+| BR-27 reserved and released once | `test_reserving_the_same_order_twice_changes_the_stock_once`, `test_a_rejected_order_stays_rejected_after_a_restock`, `test_release_returns_the_stock_once` |
+| BR-28 cancelling returns stock | `test_release_returns_the_stock_once`, `test_order_cancelled_message_is_answered_with_stock_released` |
+| BR-29 cancelled before arrival | `test_an_order_cancelled_before_its_reservation_is_never_reserved` |
+
+Message delivery (ack after the answer, retries, dead letter queue) is covered by
+`backend/tests/unit/test_worker.py`.
 
 ## Bugs the tests caught during the 2.0 refactor
 
